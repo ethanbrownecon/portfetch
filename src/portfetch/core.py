@@ -122,5 +122,5 @@ def write_showcase(card: Card, path: Path, specs: list[dict] | None = None) -> P
     opts = card.showcase or {}
     scenes = showcase_scenes(card, specs or opts.get("scenes"))
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(svg.showcase(scenes, hold=float(opts.get("hold", 2.5))), encoding="utf-8")
+    path.write_text(svg.showcase(scenes, hold=float(opts.get("hold", 2.5)), fade=float(opts.get("fade", 0.9))), encoding="utf-8")
     return path

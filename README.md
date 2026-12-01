@@ -109,12 +109,13 @@ By default animations play once, when the page loads; `loop` makes them replay. 
 
 ## Showcase
 
-`portfetch showcase` puts several versions of your card in one SVG. Each one plays its intro, holds, and cross-fades to the next, forever. It's how the image at the top of this page was made, and it works as a profile card too if you can't pick one look.
+`portfetch showcase` puts several versions of your card in one SVG. Each one plays its intro, holds, and crossfades into the next, forever. The next card fades in on top of the current one, so the image never flashes empty. It's how the image at the top of this page was made, and it works as a profile card too if you can't pick one look.
 
 ```yaml
 showcase:
   output: assets/portfetch-showcase.svg   # `portfetch render` and the Action keep it updated
   hold: 2.5                               # seconds each finished card stays up
+  fade: 0.9                               # seconds for each crossfade
   scenes:                                 # optional; without it you get the six above
     - {animation: boot, theme: github-dark, window: card}
     - {animation: typewriter, theme: dracula, window: macos}

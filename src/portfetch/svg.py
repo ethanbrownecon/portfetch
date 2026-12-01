@@ -116,8 +116,14 @@ class Timeline:
     def end(self) -> float:
         return max((e.start + e.dur for e in self.events), default=0.0)
 
-    def finish(self, body: str, loop: tuple[float, float] | None = None) -> tuple[str, list[str]]:
-        """Fill the placeholders. `loop` is (offset, period) in seconds, or None to play once."""
+    def finish(self, body: str, loop: tuple[float, float] | None = None,
+               reset: float | None = None) -> tuple[str, list[str]]:
+        """Fill the placeholders.
+
+        `loop` is (offset, period) in seconds, or None to play once. In a loop,
+        `reset` is a time after which every element snaps back to its starting
+        state, so a scene can sit ready, unplayed, before its next turn.
+        """
         css: list[str] = []
         shared: dict[tuple[str, str], str] = {}
         for i, e in enumerate(self.events):
@@ -133,9 +139,12 @@ class Timeline:
                 a = min(100.0, (offset + e.start) / period * 100)
                 b = min(100.0, (offset + e.start + e.dur) / period * 100)
                 name = f"{self.prefix}e{i}"
+                tail = f"{b:.3f}%,100%{{{e.to}}}"
+                if reset is not None and reset / period * 100 > b:
+                    r = reset / period * 100
+                    tail = f"{b:.3f}%,{r:.3f}%{{{e.to}}}{min(100.0, r + 0.001):.3f}%,100%{{{e.frm}}}"
                 css.append(
-                    f"@keyframes {name}{{0%,{a:.3f}%{{{e.frm};animation-timing-function:{e.timing}}}"
-                    f"{b:.3f}%,100%{{{e.to}}}}}"
+                    f"@keyframes {name}{{0%,{a:.3f}%{{{e.frm};animation-timing-function:{e.timing}}}{tail}}}"
                 )
                 style = f"animation:{name} {period:.3f}s linear infinite"
             body = body.replace(token, style)
@@ -337,48 +346,90 @@ class Scene:
     caption: str = ""
 
 
-def showcase(scenes: list[Scene], hold: float = 2.5, fade: float = 0.35,
-             caption_color: str = "#8b949e") -> str:
-    """Play each scene's intro, hold it, cross-fade to the next, and loop forever."""
-    caption_h = 34 if any(s.caption for s in scenes) else 0
-    built = []
-    for k, scene in enumerate(scenes):
-        parts = render_parts(scene.art, scene.rows, scene.theme, scene.layout,
-                             scene.anim, scene.header, prefix=f"s{k}-")
-        length = parts.timeline.end + hold + 2 * fade
-        built.append((scene, parts, length))
+def _opacity_keyframes(name: str, points: list[tuple[float, float]], period: float) -> str:
+    """Keyframes through (time, opacity) points, easing in and out between them."""
+    points = sorted(points)
+    if points[0][0] > 0:
+        points.insert(0, (0.0, points[0][1]))
+    if points[-1][0] < period:
+        points.append((period, points[-1][1]))
+    frames = "".join(
+        f"{min(100.0, t / period * 100):.3f}%{{opacity:{v:g};animation-timing-function:ease-in-out}}"
+        for t, v in points
+    )
+    return f"@keyframes {name}{{{frames}}}"
 
-    period = sum(length for *_, length in built)
-    width = max(parts.width for _, parts, _ in built)
-    height = max(parts.height for _, parts, _ in built) + caption_h
+
+def showcase(scenes: list[Scene], hold: float = 2.5, fade: float = 0.9,
+             caption_color: str = "#8b949e") -> str:
+    """Play each scene's intro, hold it, cross-fade to the next, and loop forever.
+
+    The incoming scene fades in on top of the outgoing one, which stays
+    mostly opaque underneath, so the canvas never flashes empty. On the wrap
+    from the last scene back to the first, the last one fades out instead,
+    over the first scene, which has already been reset to its empty frame.
+    """
+    caption_h = 34 if any(s.caption for s in scenes) else 0
+    built = [render_parts(sc.art, sc.rows, sc.theme, sc.layout, sc.anim, sc.header, prefix=f"s{k}-")
+             for k, sc in enumerate(scenes)]
+
+    # Scene k starts at starts[k] and begins handing over at ends[k].
+    starts, ends, t = [], [], 0.0
+    for parts in built:
+        starts.append(t)
+        t += parts.timeline.end + hold
+        ends.append(t)
+    period = ends[-1] + fade
+    n = len(scenes)
+
+    width = max(parts.width for parts in built)
+    height = max(parts.height for parts in built) + caption_h
 
     css: list[str] = []
     body: list[str] = []
-    start = 0.0
-    for k, (scene, parts, length) in enumerate(built):
-        # Each scene's own events are shifted to start when the scene appears.
-        scene_body, scene_css = parts.timeline.finish(parts.body, (start + fade, period))
+    for k, (scene, parts) in enumerate(zip(scenes, built)):
+        reset = (ends[-1] - 0.01) if k == 0 and n > 1 else None
+        scene_body, scene_css = parts.timeline.finish(parts.body, (starts[k], period), reset)
         css += parts.css + scene_css
 
-        # Fade in, play and hold, fade out, all inside this scene's slot.
-        a = start / period * 100
-        b = (start + fade) / period * 100
-        c = (start + length - fade) / period * 100
-        d = (start + length) / period * 100
-        name = f"s{k}-scene"
-        css.append(f"@keyframes {name}{{0%,{a:.3f}%{{opacity:0}}{b:.3f}%,{c:.3f}%{{opacity:1}}"
-                   f"{d:.3f}%,100%{{opacity:0}}}}")
+        if n == 1:
+            points = [(0.0, 1.0)]
+        elif k == 0:
+            points = [(0.0, 1.0), (ends[0] + 0.4 * fade, 1.0), (ends[0] + fade, 0.0),
+                      (ends[-1] - 0.001, 0.0), (ends[-1], 1.0)]
+        elif k == n - 1:
+            points = [(0.0, 0.0), (starts[k], 0.0), (starts[k] + fade, 1.0), (ends[k], 1.0), (period, 0.0)]
+        else:
+            points = [(0.0, 0.0), (starts[k], 0.0), (starts[k] + fade, 1.0),
+                      (ends[k] + 0.4 * fade, 1.0), (ends[k] + fade, 0.0)]
+        css.append(_opacity_keyframes(f"s{k}-scene", points, period))
+
         resting = "" if k == 0 else "opacity:0;"
         x = (width - parts.width) / 2
         y = (height - caption_h - parts.height) / 2
-        body.append(f'<g style="{resting}animation:{name} {period:.3f}s linear infinite">')
-        body.append(f'<g transform="translate({x:.1f},{y:.1f})">{scene_body}</g>')
-        if scene.caption:
-            body.append(
-                f'<text x="{width / 2:.1f}" y="{height - 10:.1f}" text-anchor="middle" '
-                f'style="font-size:13px" fill="{caption_color}" xml:space="preserve">{escape(scene.caption)}</text>'
-            )
-        body.append("</g>")
-        start += length
+        body.append(f'<g style="{resting}animation:s{k}-scene {period:.3f}s linear infinite">'
+                    f'<g transform="translate({x:.1f},{y:.1f})">{scene_body}</g></g>')
+
+    # Captions dip out and back in, so two never overlap.
+    half = fade / 2
+    for k, scene in enumerate(scenes):
+        if not scene.caption:
+            continue
+        if n == 1:
+            points = [(0.0, 1.0)]
+        elif k == 0:
+            points = [(0.0, 1.0), (ends[0], 1.0), (ends[0] + half, 0.0),
+                      (period - half, 0.0), (period, 1.0)]
+        else:
+            out_at = ends[k]
+            points = [(0.0, 0.0), (starts[k] + half, 0.0), (starts[k] + fade, 1.0),
+                      (out_at, 1.0), (out_at + half, 0.0)]
+        css.append(_opacity_keyframes(f"s{k}-caption", points, period))
+        resting = "" if k == 0 else "opacity:0;"
+        body.append(
+            f'<text x="{width / 2:.1f}" y="{height - 10:.1f}" text-anchor="middle" xml:space="preserve" '
+            f'style="{resting}font-size:13px;animation:s{k}-caption {period:.3f}s linear infinite" '
+            f'fill="{caption_color}">{escape(scene.caption)}</text>'
+        )
 
     return assemble(width, height, css, "\n".join(body))
