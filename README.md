@@ -5,6 +5,7 @@
 <p align="center">
 <a href="https://github.com/ethanbrownecon/portfetch/actions/workflows/ci.yml"><img src="https://github.com/ethanbrownecon/portfetch/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 <a href="https://github.com/ethanbrownecon/portfetch/releases"><img src="https://img.shields.io/github/v/release/ethanbrownecon/portfetch?color=1f6feb" alt="Latest release"></a>
+<a href="https://pypi.org/project/portfetch/"><img src="https://img.shields.io/pypi/v/portfetch?color=3776ab" alt="PyPI"></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="Python 3.10+">
 <img src="https://img.shields.io/badge/JavaScript-none-8b949e" alt="No JavaScript">
 <a href="LICENSE"><img src="https://img.shields.io/github/license/ethanbrownecon/portfetch?color=2ea043" alt="MIT license"></a>
@@ -37,7 +38,7 @@ Live example: [github.com/ethanbrownecon](https://github.com/ethanbrownecon).
 Run these in your profile repository (the public repo named after your username):
 
 ```sh
-pipx install git+https://github.com/ethanbrownecon/portfetch   # or: pip install git+https://...
+pipx install portfetch             # or: pip install portfetch
 portfetch init --github YOUR_USERNAME --photo assets/photo.jpg  # starter config + workflow
 portfetch preview --all            # opens every animation style in your browser
 portfetch render                   # writes assets/portfetch-light.svg and -dark.svg

@@ -4,6 +4,7 @@
 
 * Gallery of every animation, theme, window style and character set in the README, built by `scripts/gallery.py`.
 * Contributor guide, issue templates and a release workflow for PyPI.
+* Published on PyPI: `pipx install portfetch`.
 
 ## 2.2.0
 
