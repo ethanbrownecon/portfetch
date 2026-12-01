@@ -101,3 +101,21 @@ def test_init_writes_starter_files(tmp_path: Path, monkeypatch):
     assert (tmp_path / ".github/workflows/portfetch.yml").exists()
     with pytest.raises(SystemExit):
         cli.main(["init"])
+
+
+def test_loop_mode_uses_infinite_keyframes(project: Path):
+    card = core.build(project / "portfetch.yml", offline=True)
+    out = svg.render(card.art, card.rows, themes.THEMES["nord"], card.layout,
+                     svg.Animation(style="typewriter", loop=3), card.header)
+    ET.fromstring(out)
+    assert "infinite" in out and "@@pf-" not in out
+
+
+def test_showcase_cycles_every_scene(project: Path, monkeypatch):
+    monkeypatch.chdir(project)
+    cli.main(["showcase", "--offline", "-o", "show.svg"])
+    out = (project / "show.svg").read_text()
+    ET.fromstring(out)
+    for k in range(len(core.DEFAULT_SCENES)):
+        assert f"s{k}-scene" in out
+    assert "theme: dracula" in out

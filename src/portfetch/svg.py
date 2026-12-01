@@ -4,10 +4,16 @@ GitHub shows README images through <img>, which allows CSS animations but no
 scripts and no web fonts. Two rules keep the card robust under those limits:
 
 * Every element is fully visible in its resting style. Animations only hide
-  things while they run (fill-mode `both` with a hidden first keyframe), so
-  a viewer with `prefers-reduced-motion` sees the finished card.
+  things while they run, so a viewer with `prefers-reduced-motion` sees the
+  finished card.
 * Every line gets a fixed `textLength`, so columns stay aligned in whatever
   monospace font the viewer has.
+
+Animations are recorded on a Timeline as (from-state, to-state, start,
+duration) events. A timeline is emitted either once (each element animates a
+single time after a delay) or as a loop (each element gets keyframes placed
+inside a repeating period). Loops let a card replay itself, and let the
+showcase put several cards one after another in a single file.
 """
 
 from __future__ import annotations
@@ -41,6 +47,8 @@ WINDOWS = {
 
 TITLEBAR = 30
 SCRAMBLE = "!<>-_\\/[]{}=+*^?#%&$@01"
+HIDDEN = "opacity:0"
+SHOWN = "opacity:1"
 
 
 @dataclass
@@ -62,6 +70,7 @@ class Animation:
     delay: float = 0.2
     cursor: bool = False
     prompt: str = "~ $"
+    loop: float | None = None  # seconds to hold the finished card before replaying
     seed: int = 7
 
     @classmethod
@@ -73,18 +82,94 @@ class Animation:
         anim = cls(**{k: v for k, v in spec.items() if k in cls.__dataclass_fields__})
         if anim.style not in ANIMATIONS:
             raise ValueError(f"unknown animation '{anim.style}'. Choose from: {', '.join(ANIMATIONS)}")
+        if anim.loop is True:
+            anim.loop = 4.0
         return anim
 
 
+# ---------------------------------------------------------------------------
+# Timeline
+# ---------------------------------------------------------------------------
+
 @dataclass
-class _Doc:
+class _Event:
+    frm: str
+    to: str
+    start: float
+    dur: float
+    timing: str
+
+
+class Timeline:
+    """Collects animation events and turns them into CSS."""
+
+    def __init__(self, prefix: str):
+        self.prefix = prefix
+        self.events: list[_Event] = []
+
+    def attr(self, frm: str, to: str, start: float, dur: float, timing: str = "linear") -> str:
+        """Return a placeholder style attribute, filled in by `finish`."""
+        self.events.append(_Event(frm, to, max(0.0, start), max(0.01, dur), timing))
+        return f' style="@@{self.prefix}{len(self.events) - 1}@@"'
+
+    @property
+    def end(self) -> float:
+        return max((e.start + e.dur for e in self.events), default=0.0)
+
+    def finish(self, body: str, loop: tuple[float, float] | None = None) -> tuple[str, list[str]]:
+        """Fill the placeholders. `loop` is (offset, period) in seconds, or None to play once."""
+        css: list[str] = []
+        shared: dict[tuple[str, str], str] = {}
+        for i, e in enumerate(self.events):
+            token = f"@@{self.prefix}{i}@@"
+            if loop is None:
+                name = shared.get((e.frm, e.to))
+                if name is None:
+                    name = shared[(e.frm, e.to)] = f"{self.prefix}k{len(shared)}"
+                    css.append(f"@keyframes {name}{{from{{{e.frm}}}to{{{e.to}}}}}")
+                style = f"animation:{name} {e.dur:.3f}s {e.timing} {e.start:.3f}s both"
+            else:
+                offset, period = loop
+                a = min(100.0, (offset + e.start) / period * 100)
+                b = min(100.0, (offset + e.start + e.dur) / period * 100)
+                name = f"{self.prefix}e{i}"
+                css.append(
+                    f"@keyframes {name}{{0%,{a:.3f}%{{{e.frm};animation-timing-function:{e.timing}}}"
+                    f"{b:.3f}%,100%{{{e.to}}}}}"
+                )
+                style = f"animation:{name} {period:.3f}s linear infinite"
+            body = body.replace(token, style)
+        return body, css
+
+
+# ---------------------------------------------------------------------------
+# Card
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Parts:
+    width: float
+    height: float
     css: list[str] = field(default_factory=list)
-    body: list[str] = field(default_factory=list)
+    body: str = ""
+    timeline: Timeline | None = None
 
 
 def render(art: list[str], rows: list[list[Span]], theme: dict, layout: Layout,
            anim: Animation | None = None, header: str = "") -> str:
+    """Render one card as a complete SVG document."""
     anim = anim or Animation()
+    parts = render_parts(art, rows, theme, layout, anim, header, prefix="pf-")
+    loop = (0.0, parts.timeline.end + anim.loop) if anim.loop and anim.style != "none" else None
+    body, css = parts.timeline.finish(parts.body, loop)
+    return assemble(parts.width, parts.height, parts.css + css, body)
+
+
+def render_parts(art: list[str], rows: list[list[Span]], theme: dict, layout: Layout,
+                 anim: Animation, header: str, prefix: str) -> Parts:
+    """Lay out one card. Its animations stay on the returned timeline until finished."""
+    p = prefix
+    tl = Timeline(p)
     font, lh, pad = layout.font_size, layout.line_height, layout.padding
     cw = font * CHAR_ASPECT
 
@@ -103,168 +188,197 @@ def render(art: list[str], rows: list[list[Span]], theme: dict, layout: Layout,
     body_h = max(info_h, art_h)
     total_w = pad * 2 + art_w + (layout.gap if art else 0) + info_w
     total_h = top + pad * 2 + body_h
-
     art_x, art_y = pad, top + pad + (body_h - art_h) / 2
-    info_x, info_y = pad + art_w + (layout.gap if art else 0), top + pad + (body_h - info_h) / 2
+    info_x = pad + art_w + (layout.gap if art else 0)
+    info_y = top + pad + (body_h - info_h) / 2
 
-    doc = _Doc()
-    doc.css += [
-        f".art{{fill:{theme['art']};font-size:{art_font:.2f}px}}",
-        f".info{{font-size:{font}px}}",
-        *(f".{role}{{fill:{theme[role]}}}" for role in ("header", "key", "value", "dots", "section")),
-        "text{white-space:pre}",
+    css = [
+        f".{p}art{{fill:{theme['art']};font-size:{art_font:.2f}px}}",
+        f".{p}info{{font-size:{font}px}}",
+        *(f".{p}{role}{{fill:{theme[role]}}}" for role in ("header", "key", "value", "dots", "section")),
+        f".{p}noise,.{p}scanline{{opacity:0}}",
+        f".{p}cover{{transform-box:fill-box;transform-origin:right center}}",
+        f".{p}blink{{animation:{p}blink 1.1s steps(1) infinite}}",
+        f"@keyframes {p}blink{{50%{{opacity:0}}}}",
+        "@media (prefers-reduced-motion:reduce){"
+        f".{p}cover,.{p}noise,.{p}scanline{{display:none}}}}",
     ]
-    _frame(doc, theme, layout, total_w, total_h, header)
+    body: list[str] = []
+    _frame(body, theme, layout, total_w, total_h, header)
 
-    # Timeline in seconds: art first, then info, then the cursor.
-    t0, dur = anim.delay, max(0.5, anim.duration)
     style = anim.style
+    moving = style != "none"
+    t0, dur = anim.delay, max(0.5, anim.duration)
     art_time = dur * 0.45 if style in ("boot", "scan", "decode") else 0.0
-    info_start = t0 + (art_time if style in ("boot", "scan", "decode") else 0.25)
+    info_start = t0 + (art_time if art_time else 0.25)
     info_span = dur - art_time
+
+    def show(at: float) -> str:
+        return tl.attr(HIDDEN, SHOWN, at, 0.01) if moving else ""
 
     # ---- art -------------------------------------------------------------
     rng = random.Random(anim.seed)
     if art:
-        if style == "fade" or style == "typewriter":
-            doc.body.append('<g class="pf-fade" style="animation-duration:0.9s;'
-                            f'animation-delay:{t0:.2f}s">')
-        else:
-            doc.body.append("<g>")
+        group = tl.attr(HIDDEN, SHOWN, t0, 0.9, "ease-out") if style in ("fade", "typewriter") else ""
+        body.append(f"<g{group}>")
         for i, line in enumerate(art):
             y = art_y + (i + 0.8) * art_font
-            attrs = f'x="{art_x:.2f}" y="{y:.2f}" textLength="{art_w:.2f}" lengthAdjust="spacing" xml:space="preserve"'
-            row_delay = t0 + art_time * i / len(art)
+            attrs = (f'x="{art_x:.2f}" y="{y:.2f}" textLength="{art_w:.2f}" '
+                     f'lengthAdjust="spacing" xml:space="preserve"')
+            row_at = t0 + art_time * i / len(art)
             if style in ("boot", "scan"):
-                doc.body.append(f'<text class="art pf-show" style="animation-delay:{row_delay:.3f}s" {attrs}>{escape(line)}</text>')
+                body.append(f'<text class="{p}art"{show(row_at)} {attrs}>{escape(line)}</text>')
             elif style == "decode":
-                settle = row_delay + 0.35 + rng.random() * 0.5
+                settle = row_at + 0.35 + rng.random() * 0.5
                 noise = "".join(c if c == " " else rng.choice(SCRAMBLE) for c in line)
-                doc.body.append(f'<text class="art pf-flash" style="animation-delay:{row_delay:.3f}s;'
-                                f'animation-duration:{settle - row_delay:.3f}s" {attrs}>{escape(noise)}</text>')
-                doc.body.append(f'<text class="art pf-show" style="animation-delay:{settle:.3f}s" {attrs}>{escape(line)}</text>')
+                hide = tl.attr(SHOWN, HIDDEN, settle, 0.01)
+                body.append(f'<text class="{p}art {p}noise"{hide} {attrs}>{escape(noise)}</text>')
+                body.append(f'<text class="{p}art"{show(settle)} {attrs}>{escape(line)}</text>')
             else:
-                doc.body.append(f'<text class="art" {attrs}>{escape(line)}</text>')
-        doc.body.append("</g>")
+                body.append(f'<text class="{p}art" {attrs}>{escape(line)}</text>')
+        body.append("</g>")
         if style == "scan":
-            doc.css.append(
-                f"@keyframes pf-scanline{{from{{opacity:1;transform:translateY(0)}}"
-                f"99%{{opacity:1;transform:translateY({art_h:.1f}px)}}to{{opacity:0;transform:translateY({art_h:.1f}px)}}}}"
-            )
-            doc.body.append(
-                f'<rect class="pf-scanline" x="{art_x - 6:.1f}" y="{art_y:.1f}" width="{art_w + 12:.1f}" height="2" '
-                f'fill="{theme["cursor"]}" style="animation-delay:{t0:.2f}s;animation-duration:{art_time:.2f}s"/>'
+            sweep = tl.attr("opacity:1;transform:translateY(0)",
+                            f"opacity:0;transform:translateY({art_h:.1f}px)", t0, art_time)
+            body.append(
+                f'<rect class="{p}scanline"{sweep} x="{art_x - 6:.1f}" y="{art_y:.1f}" '
+                f'width="{art_w + 12:.1f}" height="2" fill="{theme["cursor"]}"/>'
             )
 
     # ---- info ------------------------------------------------------------
     n = len(rows)
     step = info_span / max(n, 1) * (0.6 if style == "typewriter" else 1.0)
+    last = info_start
     for i, spans in enumerate(rows):
         y = info_y + (i + 0.75) * lh
         chars = sum(len(s) for _, s in spans)
-        inner = "".join(f'<tspan class="{role}">{escape(s)}</tspan>' for role, s in spans)
+        inner = "".join(f'<tspan class="{p}{role}">{escape(s)}</tspan>' for role, s in spans)
         attrs = (f'x="{info_x:.2f}" y="{y:.2f}" textLength="{chars * cw:.2f}" '
                  f'lengthAdjust="spacing" xml:space="preserve"')
-        delay = info_start + i * step
+        at = info_start + i * step
         if style == "fade":
-            doc.body.append(f'<text class="info pf-rise" style="animation-delay:{delay:.3f}s" {attrs}>{inner}</text>')
-        elif style in ("boot",):
-            doc.body.append(f'<text class="info pf-show" style="animation-delay:{delay:.3f}s" {attrs}>{inner}</text>')
+            effect = tl.attr("opacity:0;transform:translateY(6px)", "opacity:1;transform:none", at, 0.5, "ease-out")
+        elif style == "boot":
+            effect = show(at)
         elif style in ("scan", "decode"):
-            doc.body.append(f'<text class="info pf-fade" style="animation-delay:{delay:.3f}s" {attrs}>{inner}</text>')
-        elif style == "typewriter":
-            doc.body.append(f'<text class="info" {attrs}>{inner}</text>')
-            typed = len(row_visible(spans))
-            secs = max(0.2, typed / 70)
-            doc.body.append(
-                f'<rect class="pf-cover" x="{info_x - 1:.2f}" y="{y - 0.75 * lh:.2f}" width="{chars * cw + 2:.2f}" '
-                f'height="{lh:.2f}" fill="{theme["background"]}" style="animation-delay:{delay:.3f}s;'
-                f'animation-duration:{secs:.2f}s;animation-timing-function:steps({max(typed, 1)},end)"/>'
-            )
+            effect = tl.attr(HIDDEN, SHOWN, at, 0.6, "ease-out")
         else:
-            doc.body.append(f'<text class="info" {attrs}>{inner}</text>')
+            effect = ""
+        body.append(f'<text class="{p}info"{effect} {attrs}>{inner}</text>')
+        last = at + 0.5
+        if style == "typewriter":
+            typed = max(1, len("".join(s for _, s in spans).rstrip()))
+            secs = max(0.2, typed / 70)
+            wipe = tl.attr("transform:scaleX(1)", "transform:scaleX(0)", at, secs, f"steps({typed},end)")
+            body.append(
+                f'<rect class="{p}cover"{wipe} x="{info_x - 1:.2f}" y="{y - 0.75 * lh:.2f}" '
+                f'width="{chars * cw + 2:.2f}" height="{lh:.2f}" fill="{theme["background"]}"/>'
+            )
+            last = at + secs
 
     # ---- cursor ----------------------------------------------------------
     if anim.cursor:
-        done = info_start + (n - 1) * step + (0.6 if style == "typewriter" else 0.1)
-        if style == "none":
-            done = 0.0
         y = info_y + (n + 1 + 0.75) * lh
         prompt = f"{header} {anim.prompt} " if header else f"{anim.prompt} "
-        show = "pf-show " if style != "none" else ""
-        doc.body.append(
-            f'<text class="info dots {show}" style="animation-delay:{done:.2f}s" x="{info_x:.2f}" y="{y:.2f}" '
-            f'textLength="{len(prompt) * cw:.2f}" lengthAdjust="spacing" xml:space="preserve">{escape(prompt)}</text>'
-        )
-        doc.body.append(
-            f'<rect class="pf-cursor" x="{info_x + len(prompt) * cw:.2f}" y="{y - 0.8 * font:.2f}" '
-            f'width="{cw:.2f}" height="{font:.2f}" fill="{theme["cursor"]}" '
-            f'style="animation-delay:{done:.2f}s,{done:.2f}s"/>'
+        body.append(
+            f'<g{show(last)}><text class="{p}info {p}dots" x="{info_x:.2f}" y="{y:.2f}" '
+            f'textLength="{len(prompt) * cw:.2f}" lengthAdjust="spacing" xml:space="preserve">'
+            f'{escape(prompt)}</text>'
+            f'<rect class="{p}blink" x="{info_x + len(prompt) * cw:.2f}" y="{y - 0.8 * font:.2f}" '
+            f'width="{cw:.2f}" height="{font:.2f}" fill="{theme["cursor"]}"/></g>'
         )
 
-    doc.css += _keyframes(style)
-    return _assemble(doc, total_w, total_h)
+    return Parts(total_w, total_h, css, "\n".join(body), tl)
 
 
-def row_visible(spans: list[Span]) -> str:
-    return "".join(text for _, text in spans).rstrip()
-
-
-def _frame(doc: _Doc, theme: dict, layout: Layout, w: float, h: float, header: str) -> None:
+def _frame(body: list[str], theme: dict, layout: Layout, w: float, h: float, header: str) -> None:
     if layout.window == "none":
         return
-    doc.body.append(
+    body.append(
         f'<rect x="0.5" y="0.5" width="{w - 1:.1f}" height="{h - 1:.1f}" rx="12" '
         f'fill="{theme["background"]}" stroke="{theme["border"]}"/>'
     )
     if layout.window == "macos":
-        doc.body.append(
+        body.append(
             f'<path d="M0.5,{TITLEBAR} V12.5 A12,12 0 0 1 12.5,0.5 H{w - 12.5:.1f} '
             f'A12,12 0 0 1 {w - 0.5:.1f},12.5 V{TITLEBAR} Z" fill="{theme["titlebar"]}" stroke="{theme["border"]}"/>'
         )
         for k, color in enumerate(("#ff5f57", "#febc2e", "#28c840")):
-            doc.body.append(f'<circle cx="{20 + k * 20}" cy="{TITLEBAR / 2}" r="6" fill="{color}"/>')
+            body.append(f'<circle cx="{20 + k * 20}" cy="{TITLEBAR / 2}" r="6" fill="{color}"/>')
         title = layout.title or (f"{header}: ~" if header else "portfetch")
-        doc.body.append(
+        body.append(
             f'<text x="{w / 2:.1f}" y="{TITLEBAR / 2 + 4.5:.1f}" text-anchor="middle" '
             f'style="font-size:12.5px" fill="{theme["dots"]}">{escape(title)}</text>'
         )
 
 
-def _keyframes(style: str) -> list[str]:
-    css = [
-        # Short show/hide used for row-by-row reveals.
-        ".pf-show{animation:pf-show .01s both}",
-        "@keyframes pf-show{from{opacity:0}to{opacity:1}}",
-        ".pf-fade{animation:pf-fade .6s ease-out both}",
-        "@keyframes pf-fade{from{opacity:0}to{opacity:1}}",
-        ".pf-rise{animation:pf-rise .5s ease-out both}",
-        "@keyframes pf-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}",
-        ".pf-cursor{animation:pf-show .01s both,pf-blink 1.1s steps(1) infinite}",
-        "@keyframes pf-blink{50%{opacity:0}}",
-    ]
-    if style == "typewriter":
-        css += [
-            ".pf-cover{transform-box:fill-box;transform-origin:right center;animation:pf-wipe 1s both}",
-            "@keyframes pf-wipe{from{transform:scaleX(1)}to{transform:scaleX(0)}}",
-        ]
-    if style == "decode":
-        css += [
-            ".pf-flash{opacity:0;animation:pf-flash 1s steps(4) both}",
-            "@keyframes pf-flash{0%{opacity:1}99%{opacity:1}100%{opacity:0}}",
-        ]
-    if style == "scan":
-        css.append(".pf-scanline{opacity:0;animation:pf-scanline 1s linear both}")
-    css.append(
-        "@media (prefers-reduced-motion:reduce){*{animation:none!important}"
-        ".pf-cover,.pf-flash,.pf-scanline{display:none}}"
-    )
-    return css
-
-
-def _assemble(doc: _Doc, w: float, h: float) -> str:
+def assemble(w: float, h: float, css: list[str], body: str) -> str:
     head = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h:.0f}" '
         f'viewBox="0 0 {w:.1f} {h:.1f}" font-family="{FONT_STACK}">'
     )
-    return "\n".join([head, "<style>", *doc.css, "</style>", *doc.body, "</svg>"]) + "\n"
+    css = [*css, "text{white-space:pre}",
+           "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"]
+    return "\n".join([head, "<style>", *css, "</style>", body, "</svg>"]) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Showcase: several cards that take turns in one looping SVG
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Scene:
+    art: list[str]
+    rows: list[list[Span]]
+    theme: dict
+    layout: Layout
+    anim: Animation
+    header: str
+    caption: str = ""
+
+
+def showcase(scenes: list[Scene], hold: float = 2.5, fade: float = 0.35,
+             caption_color: str = "#8b949e") -> str:
+    """Play each scene's intro, hold it, cross-fade to the next, and loop forever."""
+    caption_h = 34 if any(s.caption for s in scenes) else 0
+    built = []
+    for k, scene in enumerate(scenes):
+        parts = render_parts(scene.art, scene.rows, scene.theme, scene.layout,
+                             scene.anim, scene.header, prefix=f"s{k}-")
+        length = parts.timeline.end + hold + 2 * fade
+        built.append((scene, parts, length))
+
+    period = sum(length for *_, length in built)
+    width = max(parts.width for _, parts, _ in built)
+    height = max(parts.height for _, parts, _ in built) + caption_h
+
+    css: list[str] = []
+    body: list[str] = []
+    start = 0.0
+    for k, (scene, parts, length) in enumerate(built):
+        # Each scene's own events are shifted to start when the scene appears.
+        scene_body, scene_css = parts.timeline.finish(parts.body, (start + fade, period))
+        css += parts.css + scene_css
+
+        # Fade in, play and hold, fade out, all inside this scene's slot.
+        a = start / period * 100
+        b = (start + fade) / period * 100
+        c = (start + length - fade) / period * 100
+        d = (start + length) / period * 100
+        name = f"s{k}-scene"
+        css.append(f"@keyframes {name}{{0%,{a:.3f}%{{opacity:0}}{b:.3f}%,{c:.3f}%{{opacity:1}}"
+                   f"{d:.3f}%,100%{{opacity:0}}}}")
+        resting = "" if k == 0 else "opacity:0;"
+        x = (width - parts.width) / 2
+        y = (height - caption_h - parts.height) / 2
+        body.append(f'<g style="{resting}animation:{name} {period:.3f}s linear infinite">')
+        body.append(f'<g transform="translate({x:.1f},{y:.1f})">{scene_body}</g>')
+        if scene.caption:
+            body.append(
+                f'<text x="{width / 2:.1f}" y="{height - 10:.1f}" text-anchor="middle" '
+                f'style="font-size:13px" fill="{caption_color}" xml:space="preserve">{escape(scene.caption)}</text>'
+            )
+        body.append("</g>")
+        start += length
+
+    return assemble(width, height, css, "\n".join(body))

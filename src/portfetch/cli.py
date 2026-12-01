@@ -65,6 +65,8 @@ def main(argv: list[str] | None = None) -> None:
     p = with_config(sub.add_parser("preview", help="open a local page with the cards in light and dark"))
     p.add_argument("--all", action="store_true", help="also show every animation style side by side")
     p.add_argument("--no-open", action="store_true", help="write the page without opening a browser")
+    p = with_config(sub.add_parser("showcase", help="write one SVG that cycles through several styles"))
+    p.add_argument("-o", "--output", help="file to write (default: showcase.output in the config)")
     with_config(sub.add_parser("print", help="print the card in this terminal"))
     sub.add_parser("themes", help="list color themes")
     sub.add_parser("animations", help="list animation styles and window styles")
@@ -76,7 +78,7 @@ def main(argv: list[str] | None = None) -> None:
 
     try:
         {
-            "init": cmd_init, "render": cmd_render, "preview": cmd_preview, "print": cmd_print,
+            "init": cmd_init, "render": cmd_render, "showcase": cmd_showcase, "preview": cmd_preview, "print": cmd_print,
             "themes": cmd_themes, "animations": cmd_animations,
         }[command](args)
     except (FileNotFoundError, panel.ConfigError, ValueError) as exc:
@@ -89,6 +91,13 @@ def cmd_render(args) -> None:
     card = core.build(Path(args.config), offline=args.offline)
     for path in core.write(card):
         print(f"wrote {_rel(path)}")
+
+
+def cmd_showcase(args) -> None:
+    card = core.build(Path(args.config), offline=args.offline)
+    target = args.output or (card.showcase or {}).get("output")
+    path = Path(args.output) if args.output else (card.base / target if target else Path("portfetch-showcase.svg"))
+    print(f"wrote {_rel(core.write_showcase(card, path))}")
 
 
 def cmd_preview(args) -> None:

@@ -8,8 +8,8 @@ uptime_since: 2011-01-25      # enables {uptime}
 ascii:
   image: photo.png            # a portrait; a plain or transparent background works best
   columns: 60                 # art width in characters
-  charset: detailed           # detailed | letters | simple | binary | your own string
-  contrast: 1.3
+  charset: letters            # detailed | letters | simple | dots | binary | your own string
+  contrast: 1.5
   background_threshold: 240   # pixels brighter than this become blank
   remove_background: true     # strip a plain gray or off-white backdrop
 
@@ -39,3 +39,7 @@ output:
 
 animation: typewriter
 window: macos
+
+showcase:
+  output: portfetch-showcase.svg
+  hold: 2.5

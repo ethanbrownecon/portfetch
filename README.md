@@ -2,10 +2,9 @@
 
 Your photo as an ASCII portrait, in a neofetch-style card for your GitHub profile.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="example/portfetch-dark.svg">
-  <img alt="A terminal window: an ASCII portrait fades in on the left while profile details type themselves out on the right" src="example/portfetch-light.svg" width="100%">
-</picture>
+<p align="center"><img src="example/portfetch-showcase.svg" alt="One portfetch card cycling through six looks: boot animation on GitHub dark, typewriter on Dracula in a macOS window, decode on Tokyo Night, scan on a green screen, fade on Catppuccin Latte, and boot on Gruvbox" width="100%"></p>
+
+<p align="center"><sub>One config, six looks. This image is itself made by <code>portfetch showcase</code>, and it loops.</sub></p>
 
 Give portfetch a headshot and a short YAML file. It turns the photo into ASCII art, sets your details beside it in aligned `Key: ...... value` lines, and writes a light and a dark SVG that follow each visitor's GitHub theme. The card can animate when someone opens your profile: the portrait can draw itself in row by row, decode from noise, or be revealed by a scanline. A GitHub Action rebuilds it every day, so live numbers like stars, commits and uptime stay current.
 
@@ -48,6 +47,7 @@ Python 3.10 or newer is required. The only dependencies are Pillow and PyYAML.
 | `portfetch init` | Write a starter `portfetch.yml` and workflow. `--github USER` fills in your profile, `--photo PATH` sets the portrait. |
 | `portfetch render` | Write the SVGs. `--offline` skips the GitHub API and uses sample numbers. |
 | `portfetch preview` | Open a local page with the light and dark cards. `--all` adds every animation style. |
+| `portfetch showcase` | Write one SVG that cycles through several animations, themes and windows. `-o PATH` sets the file. |
 | `portfetch print` | Print the card in your terminal, in color. |
 | `portfetch themes` | List the color themes with swatches. |
 | `portfetch animations` | List the animation and window styles. |
@@ -93,6 +93,7 @@ animation:
   delay: 0.2        # seconds before it starts
   cursor: true      # a blinking prompt under the info lines
   prompt: "~ $"     # text before the cursor, after your header
+  loop: 4           # optional: hold the finished card 4 seconds, then replay forever
 ```
 
 | Style | What visitors see |
@@ -104,7 +105,32 @@ animation:
 | `scan` | A scanline sweeps down and reveals the portrait, then the info fades in. |
 | `decode` | The portrait flickers through random characters before it resolves. |
 
-Animations play once, when the page loads. Visitors who turn on reduced motion in their system settings see the finished card with no animation.
+By default animations play once, when the page loads; `loop` makes them replay. Visitors who turn on reduced motion in their system settings see the finished card with no animation.
+
+## Showcase
+
+`portfetch showcase` puts several versions of your card in one SVG. Each one plays its intro, holds, and cross-fades to the next, forever. It's how the image at the top of this page was made, and it works as a profile card too if you can't pick one look.
+
+```yaml
+showcase:
+  output: assets/portfetch-showcase.svg   # `portfetch render` and the Action keep it updated
+  hold: 2.5                               # seconds each finished card stays up
+  scenes:                                 # optional; without it you get the six above
+    - {animation: boot, theme: github-dark, window: card}
+    - {animation: typewriter, theme: dracula, window: macos}
+    - {animation: decode, theme: {preset: nord, key: "#ff7b72"}, caption: "my favorite"}
+```
+
+Each scene takes `animation` (a name or a mapping), `theme` (a preset or a mapping), `window` and `caption`. The default caption names the combination; set `caption: ""` to hide it. Visitors with reduced motion see only the first scene, standing still.
+
+| Scene | Animation | Theme | Window |
+| --- | --- | --- | --- |
+| 1 | `boot` | `github-dark` | `card` |
+| 2 | `typewriter` | `dracula` | `macos` |
+| 3 | `decode` | `tokyo-night` | `card` |
+| 4 | `scan` | `green-screen` | `macos` |
+| 5 | `fade` | `catppuccin-latte` | `card` |
+| 6 | `boot` | `gruvbox-dark` | `macos` |
 
 ## Windows
 
@@ -171,6 +197,9 @@ lines:
 output:
   light: assets/portfetch-light.svg
   dark: assets/portfetch-dark.svg
+
+showcase:                   # optional, see Showcase
+  output: assets/portfetch-showcase.svg
 ```
 
 ### Placeholders
@@ -201,6 +230,7 @@ GitHub shows README images through `<img>`, which allows CSS animation but no sc
 * **Alignment in any font.** Visitors see the card in their own monospace font, and those differ in width. Every line has the same character count and a fixed `textLength`, so the browser adjusts letter spacing to fit and the columns line up in Menlo, Consolas or DejaVu Sans Mono alike.
 * **Proportions.** A monospace glyph is about 0.6 times as wide as it is tall, so the photo is squashed vertically before it's sampled. The portrait keeps its shape.
 * **Animation that fails safe.** Every element is visible in its resting state. The animations only hide things while they run, so if animation is turned off, the card is still complete.
+* **One clock per file.** Each animated element is an event with a start time and a length. For a one-time intro those become CSS delays. For loops and the showcase, every event becomes keyframes placed inside one shared period, so many cards can take turns in a single image without JavaScript.
 
 ## Development
 
