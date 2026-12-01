@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="451" height="202" viewBox="0 0 451.4 202.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">
+<style>
+.pf-art{fill:#c9d1d9;font-size:7.71px}
+.pf-info{font-size:13px}
+.pf-header{fill:#e6edf3}
+.pf-key{fill:#ffa657}
+.pf-value{fill:#a5d6ff}
+.pf-dots{fill:#6e7681}
+.pf-section{fill:#e6edf3}
+.pf-noise,.pf-scanline{opacity:0}
+.pf-cover{transform-box:fill-box;transform-origin:right center}
+.pf-blink{animation:pf-blink 1.1s steps(1) infinite}
+@keyframes pf-blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pf-cover,.pf-noise,.pf-scanline{display:none}}
+@keyframes pf-e0{0%,3.889%{opacity:0;animation-timing-function:linear}4.083%,100%{opacity:1}}
+@keyframes pf-e1{0%,4.722%{opacity:0;animation-timing-function:linear}4.917%,100%{opacity:1}}
+@keyframes pf-e2{0%,5.556%{opacity:0;animation-timing-function:linear}5.750%,100%{opacity:1}}
+@keyframes pf-e3{0%,6.389%{opacity:0;animation-timing-function:linear}6.583%,100%{opacity:1}}
+@keyframes pf-e4{0%,7.222%{opacity:0;animation-timing-function:linear}7.417%,100%{opacity:1}}
+@keyframes pf-e5{0%,8.056%{opacity:0;animation-timing-function:linear}8.250%,100%{opacity:1}}
+@keyframes pf-e6{0%,8.889%{opacity:0;animation-timing-function:linear}9.083%,100%{opacity:1}}
+@keyframes pf-e7{0%,9.722%{opacity:0;animation-timing-function:linear}9.917%,100%{opacity:1}}
+@keyframes pf-e8{0%,10.556%{opacity:0;animation-timing-function:linear}10.750%,100%{opacity:1}}
+@keyframes pf-e9{0%,11.389%{opacity:0;animation-timing-function:linear}11.583%,100%{opacity:1}}
+@keyframes pf-e10{0%,12.222%{opacity:0;animation-timing-function:linear}12.417%,100%{opacity:1}}
+@keyframes pf-e11{0%,13.056%{opacity:0;animation-timing-function:linear}13.250%,100%{opacity:1}}
+@keyframes pf-e12{0%,13.889%{opacity:0;animation-timing-function:linear}14.083%,100%{opacity:1}}
+@keyframes pf-e13{0%,14.722%{opacity:0;animation-timing-function:linear}14.917%,100%{opacity:1}}
+@keyframes pf-e14{0%,15.556%{opacity:0;animation-timing-function:linear}15.750%,100%{opacity:1}}
+@keyframes pf-e15{0%,16.389%{opacity:0;animation-timing-function:linear}16.583%,100%{opacity:1}}
+@keyframes pf-e16{0%,17.222%{opacity:0;animation-timing-function:linear}17.417%,100%{opacity:1}}
+@keyframes pf-e17{0%,18.056%{opacity:0;animation-timing-function:linear}18.250%,100%{opacity:1}}
+@keyframes pf-e18{0%,18.889%{opacity:0;animation-timing-function:linear}19.083%,100%{opacity:1}}
+@keyframes pf-e19{0%,19.722%{opacity:0;animation-timing-function:linear}19.917%,100%{opacity:1}}
+@keyframes pf-e20{0%,20.556%{opacity:0;animation-timing-function:linear}20.750%,100%{opacity:1}}
+@keyframes pf-e21{0%,3.889%{opacity:1;transform:translateY(0);animation-timing-function:linear}21.389%,100%{opacity:0;transform:translateY(162.0px)}}
+@keyframes pf-e22{0%,21.389%{opacity:0;animation-timing-function:ease-out}33.056%,100%{opacity:1}}
+@keyframes pf-e23{0%,24.444%{opacity:0;animation-timing-function:ease-out}36.111%,100%{opacity:1}}
+@keyframes pf-e24{0%,27.500%{opacity:0;animation-timing-function:ease-out}39.167%,100%{opacity:1}}
+@keyframes pf-e25{0%,30.556%{opacity:0;animation-timing-function:ease-out}42.222%,100%{opacity:1}}
+@keyframes pf-e26{0%,33.611%{opacity:0;animation-timing-function:ease-out}45.278%,100%{opacity:1}}
+@keyframes pf-e27{0%,36.667%{opacity:0;animation-timing-function:ease-out}48.333%,100%{opacity:1}}
+@keyframes pf-e28{0%,39.722%{opacity:0;animation-timing-function:ease-out}51.389%,100%{opacity:1}}
+@keyframes pf-e29{0%,49.444%{opacity:0;animation-timing-function:linear}49.639%,100%{opacity:1}}
+text{white-space:pre}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect x="0.5" y="0.5" width="450.4" height="201.0" rx="12" fill="#161b22" stroke="#30363d"/>
+<g>
+<text class="pf-art" style="animation:pf-e0 5.143s linear infinite" x="20.00" y="26.17" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">             .itLLfi,             </text>
+<text class="pf-art" style="animation:pf-e1 5.143s linear infinite" x="20.00" y="33.89" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">           .f8@@@@@@8L,           </text>
+<text class="pf-art" style="animation:pf-e2 5.143s linear infinite" x="20.00" y="41.60" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">          :8@@800008@@8:          </text>
+<text class="pf-art" style="animation:pf-e3 5.143s linear infinite" x="20.00" y="49.31" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">         .88GLtt1111tL88,         </text>
+<text class="pf-art" style="animation:pf-e4 5.143s linear infinite" x="20.00" y="57.03" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">         ;LLffft1ittti1fi         </text>
+<text class="pf-art" style="animation:pf-e5 5.143s linear infinite" x="20.00" y="64.74" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">          iLttfiiiitii1:          </text>
+<text class="pf-art" style="animation:pf-e6 5.143s linear infinite" x="20.00" y="72.46" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">          1fti1;ii;i;;i;          </text>
+<text class="pf-art" style="animation:pf-e7 5.143s linear infinite" x="20.00" y="80.17" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">          ;f11i;11;;;;i:          </text>
+<text class="pf-art" style="animation:pf-e8 5.143s linear infinite" x="20.00" y="87.89" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">           1tiii;;;;;i;           </text>
+<text class="pf-art" style="animation:pf-e9 5.143s linear infinite" x="20.00" y="95.60" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">           .1titfft;i;            </text>
+<text class="pf-art" style="animation:pf-e10 5.143s linear infinite" x="20.00" y="103.31" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">             :iiiii;,             </text>
+<text class="pf-art" style="animation:pf-e11 5.143s linear infinite" x="20.00" y="111.03" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">              :Lt1L:              </text>
+<text class="pf-art" style="animation:pf-e12 5.143s linear infinite" x="20.00" y="118.74" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">             ,,fttf               </text>
+<text class="pf-art" style="animation:pf-e13 5.143s linear infinite" x="20.00" y="126.46" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">         :tC08i,tt,;88Ct;         </text>
+<text class="pf-art" style="animation:pf-e14 5.143s linear infinite" x="20.00" y="134.17" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">      .t0@@@@@8,11.0@@@@@0t,      </text>
+<text class="pf-art" style="animation:pf-e15 5.143s linear infinite" x="20.00" y="141.89" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">     t8@@@@@@@@C..L@@@@@@@@8t     </text>
+<text class="pf-art" style="animation:pf-e16 5.143s linear infinite" x="20.00" y="149.60" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">   ,G@@@@@@@@@@@1i@@@@@@@@@@@G,   </text>
+<text class="pf-art" style="animation:pf-e17 5.143s linear infinite" x="20.00" y="157.31" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">  ,0@@@@@@@@@@@@@8@@@@@@@@@@@@8:  </text>
+<text class="pf-art" style="animation:pf-e18 5.143s linear infinite" x="20.00" y="165.03" textLength="157.37" lengthAdjust="spacing" xml:space="preserve">  0@@@@@@@@@@@@@@@@@@@@@@@@@@@@0. </text>
+<text class="pf-art" style="animation:pf-e19 5.143s linear infinite" x="20.00" y="172.74" textLength="157.37" lengthAdjust="spacing" xml:space="preserve"> f@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@L </text>
+<text class="pf-art" style="animation:pf-e20 5.143s linear infinite" x="20.00" y="180.46" textLength="157.37" lengthAdjust="spacing" xml:space="preserve"> 8@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@8 </text>
+</g>
+<rect class="pf-scanline" style="animation:pf-e21 5.143s linear infinite" x="14.0" y="20.0" width="169.4" height="2" fill="#58a6ff"/>
+<text class="pf-info" style="animation:pf-e22 5.143s linear infinite" x="197.37" y="33.50" textLength="234.00" lengthAdjust="spacing" xml:space="preserve"><tspan class="pf-header">you@github </tspan><tspan class="pf-dots">───────────────────</tspan></text>
+<text class="pf-info" style="animation:pf-e23 5.143s linear infinite" x="197.37" y="51.50" textLength="234.00" lengthAdjust="spacing" xml:space="preserve"><tspan class="pf-dots">. </tspan><tspan class="pf-key">Theme:</tspan><tspan class="pf-dots"> ......... </tspan><tspan class="pf-value">github-dark</tspan></text>
+<text class="pf-info" style="animation:pf-e24 5.143s linear infinite" x="197.37" y="69.50" textLength="234.00" lengthAdjust="spacing" xml:space="preserve"><tspan class="pf-dots">. </tspan><tspan class="pf-key">Animation:</tspan><tspan class="pf-dots"> ............ </tspan><tspan class="pf-value">scan</tspan></text>
+<text class="pf-info" style="animation:pf-e25 5.143s linear infinite" x="197.37" y="87.50" textLength="234.00" lengthAdjust="spacing" xml:space="preserve"><tspan class="pf-dots">. </tspan><tspan class="pf-key">Window:</tspan><tspan class="pf-dots"> ............... </tspan><tspan class="pf-value">card</tspan></text>
+<text class="pf-info" style="animation:pf-e26 5.143s linear infinite" x="197.37" y="105.50" textLength="234.00" lengthAdjust="spacing" xml:space="preserve"><tspan class="pf-dots">. </tspan><tspan class="pf-key">Charset:</tspan><tspan class="pf-dots"> ........... </tspan><tspan class="pf-value">letters</tspan></text>
+<text class="pf-info" style="animation:pf-e27 5.143s linear infinite" x="197.37" y="123.50" textLength="234.00" lengthAdjust="spacing" xml:space="preserve"><tspan class="pf-dots">.                             </tspan></text>
+<text class="pf-info" style="animation:pf-e28 5.143s linear infinite" x="197.37" y="141.50" textLength="234.00" lengthAdjust="spacing" xml:space="preserve"><tspan class="pf-dots">. </tspan><tspan class="pf-key">Stars:</tspan><tspan class="pf-dots"> ............... </tspan><tspan class="pf-value">1,337</tspan></text>
+<g style="animation:pf-e29 5.143s linear infinite"><text class="pf-info pf-dots" x="197.37" y="177.50" textLength="117.00" lengthAdjust="spacing" xml:space="preserve">you@github ~ $ </text><rect class="pf-blink" x="314.37" y="167.10" width="7.80" height="13.00" fill="#58a6ff"/></g>
+</svg>

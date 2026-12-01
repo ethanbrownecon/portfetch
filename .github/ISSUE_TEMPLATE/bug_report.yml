@@ -1,0 +1,27 @@
+name: Bug report
+description: Something renders wrong or a command fails.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected, and what you saw instead. A screenshot helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Your portfetch.yml
+      description: Remove anything private first.
+      render: yaml
+  - type: input
+    id: version
+    attributes:
+      label: portfetch version
+      placeholder: "portfetch --version"
+  - type: input
+    id: where
+    attributes:
+      label: Where you see it
+      description: Browser and OS, or the GitHub Actions run link.

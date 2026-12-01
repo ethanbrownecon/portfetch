@@ -1,0 +1,15 @@
+name: Feature or theme idea
+description: A new animation, theme, window style or option.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should it look like or do? Links to examples are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would help

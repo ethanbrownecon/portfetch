@@ -1,12 +1,34 @@
-# portfetch
+<h1 align="center">portfetch</h1>
 
-Your photo as an ASCII portrait, in a neofetch-style card for your GitHub profile.
+<p align="center"><b>Your photo as an ASCII portrait, in an animated neofetch-style card for your GitHub profile.</b></p>
+
+<p align="center">
+<a href="https://github.com/ethanbrownecon/portfetch/actions/workflows/ci.yml"><img src="https://github.com/ethanbrownecon/portfetch/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+<a href="https://github.com/ethanbrownecon/portfetch/releases"><img src="https://img.shields.io/github/v/release/ethanbrownecon/portfetch?color=1f6feb" alt="Latest release"></a>
+<img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="Python 3.10+">
+<img src="https://img.shields.io/badge/JavaScript-none-8b949e" alt="No JavaScript">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/ethanbrownecon/portfetch?color=2ea043" alt="MIT license"></a>
+</p>
 
 <p align="center"><img src="example/portfetch-showcase.svg" alt="One portfetch card cycling through six looks: boot animation on GitHub dark, typewriter on Dracula in a macOS window, decode on Tokyo Night, scan on a green screen, fade on Catppuccin Latte, and boot on Gruvbox" width="100%"></p>
 
-<p align="center"><sub>One config, six looks. This image is itself made by <code>portfetch showcase</code>, and it loops.</sub></p>
+<p align="center"><sub>One config, six looks. This image is made by <code>portfetch showcase</code>, and it loops.</sub></p>
 
-Give portfetch a headshot and a short YAML file. It turns the photo into ASCII art, sets your details beside it in aligned `Key: ...... value` lines, and writes a light and a dark SVG that follow each visitor's GitHub theme. The card can animate when someone opens your profile: the portrait can draw itself in row by row, decode from noise, or be revealed by a scanline. A GitHub Action rebuilds it every day, so live numbers like stars, commits and uptime stay current.
+<p align="center">
+<a href="#quick-start">Quick start</a> ·
+<a href="#gallery">Gallery</a> ·
+<a href="#commands">Commands</a> ·
+<a href="#config-reference">Config</a> ·
+<a href="#show-us-yours">Show us yours</a>
+</p>
+
+Give portfetch a headshot and a short YAML file. It turns the photo into ASCII art, sets your details beside it in aligned `Key: ...... value` lines, and writes a light and a dark SVG that follow each visitor's GitHub theme. The card can animate when someone opens your profile, and a GitHub Action rebuilds it every day so live numbers like stars, commits and uptime stay current.
+
+* **Your face, not a logo.** Background removal, contrast and tone controls, and five character sets turn an ordinary headshot into clean ASCII art.
+* **Six animations, twelve themes, three window styles.** Mix them freely, or put several in one looping showcase.
+* **Made for GitHub.** Pure SVG and CSS, no scripts, no web fonts. Columns line up in any monospace font, and visitors who turn off motion see a finished, still card.
+* **Live numbers.** Stars, repos, followers, commits, top languages and uptime, refreshed daily by the Action.
+* **One command to start.** `portfetch init --github you` writes the config, the workflow and the README snippet.
 
 Live example: [github.com/ethanbrownecon](https://github.com/ethanbrownecon).
 
@@ -39,6 +61,42 @@ Python 3.10 or newer is required. The only dependencies are Pillow and PyYAML.
 * A plain backdrop works best. `remove_background: true` flood-fills a gray or off-white wall from the edges and stops at your outline, so a light shirt survives. For a busy background, cut yourself out first with a tool like [remove.bg](https://www.remove.bg).
 * Crop to head and shoulders and commit a resized copy (about 1000px tall). Everything in a public repo is public, and a 6MB original makes every clone slower.
 * Run `portfetch preview` while you adjust `columns`, `charset`, `contrast` and `brightness`. The Replay button restarts the animation.
+
+## Gallery
+
+Every option, side by side. Each card names its own settings, and the animated ones replay every few seconds.
+
+### Animations
+
+<table>
+<tr><td align="center" width="50%"><img src="docs/gallery/animation-boot.svg" alt="boot animation" width="100%"><br><code>boot</code></td><td align="center" width="50%"><img src="docs/gallery/animation-typewriter.svg" alt="typewriter animation" width="100%"><br><code>typewriter</code></td></tr>
+<tr><td align="center" width="50%"><img src="docs/gallery/animation-decode.svg" alt="decode animation" width="100%"><br><code>decode</code></td><td align="center" width="50%"><img src="docs/gallery/animation-scan.svg" alt="scan animation" width="100%"><br><code>scan</code></td></tr>
+<tr><td align="center" width="50%"><img src="docs/gallery/animation-fade.svg" alt="fade animation" width="100%"><br><code>fade</code></td></tr>
+</table>
+
+### Themes
+
+<table>
+<tr><td align="center" width="33%"><img src="docs/gallery/theme-github-dark.svg" alt="github-dark theme" width="100%"><br><code>github-dark</code></td><td align="center" width="33%"><img src="docs/gallery/theme-github-light.svg" alt="github-light theme" width="100%"><br><code>github-light</code></td><td align="center" width="33%"><img src="docs/gallery/theme-dracula.svg" alt="dracula theme" width="100%"><br><code>dracula</code></td></tr>
+<tr><td align="center" width="33%"><img src="docs/gallery/theme-nord.svg" alt="nord theme" width="100%"><br><code>nord</code></td><td align="center" width="33%"><img src="docs/gallery/theme-tokyo-night.svg" alt="tokyo-night theme" width="100%"><br><code>tokyo-night</code></td><td align="center" width="33%"><img src="docs/gallery/theme-catppuccin-mocha.svg" alt="catppuccin-mocha theme" width="100%"><br><code>catppuccin-mocha</code></td></tr>
+<tr><td align="center" width="33%"><img src="docs/gallery/theme-catppuccin-latte.svg" alt="catppuccin-latte theme" width="100%"><br><code>catppuccin-latte</code></td><td align="center" width="33%"><img src="docs/gallery/theme-gruvbox-dark.svg" alt="gruvbox-dark theme" width="100%"><br><code>gruvbox-dark</code></td><td align="center" width="33%"><img src="docs/gallery/theme-gruvbox-light.svg" alt="gruvbox-light theme" width="100%"><br><code>gruvbox-light</code></td></tr>
+<tr><td align="center" width="33%"><img src="docs/gallery/theme-solarized-dark.svg" alt="solarized-dark theme" width="100%"><br><code>solarized-dark</code></td><td align="center" width="33%"><img src="docs/gallery/theme-solarized-light.svg" alt="solarized-light theme" width="100%"><br><code>solarized-light</code></td><td align="center" width="33%"><img src="docs/gallery/theme-green-screen.svg" alt="green-screen theme" width="100%"><br><code>green-screen</code></td></tr>
+</table>
+
+### Windows
+
+<table>
+<tr><td align="center" width="33%"><img src="docs/gallery/window-card.svg" alt="card window" width="100%"><br><code>card</code></td><td align="center" width="33%"><img src="docs/gallery/window-macos.svg" alt="macos window" width="100%"><br><code>macos</code></td><td align="center" width="33%"><img src="docs/gallery/window-none.svg" alt="none window" width="100%"><br><code>none</code></td></tr>
+</table>
+
+### Character sets
+
+<table>
+<tr><td align="center" width="33%"><img src="docs/gallery/charset-letters.svg" alt="letters charset" width="100%"><br><code>letters</code></td><td align="center" width="33%"><img src="docs/gallery/charset-detailed.svg" alt="detailed charset" width="100%"><br><code>detailed</code></td><td align="center" width="33%"><img src="docs/gallery/charset-simple.svg" alt="simple charset" width="100%"><br><code>simple</code></td></tr>
+<tr><td align="center" width="33%"><img src="docs/gallery/charset-dots.svg" alt="dots charset" width="100%"><br><code>dots</code></td><td align="center" width="33%"><img src="docs/gallery/charset-binary.svg" alt="binary charset" width="100%"><br><code>binary</code></td></tr>
+</table>
+
+You can also pass your own string, ordered from light to dense: `charset: " .oO@"`.
 
 ## Commands
 
@@ -74,7 +132,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ethanbrownecon/portfetch@v2
+      - uses: ethanbrownecon/portfetch@v2.3.0
         # with:
         #   config: portfetch.yml
         #   commit-message: Update portfetch card
@@ -233,6 +291,24 @@ GitHub shows README images through `<img>`, which allows CSS animation but no sc
 * **Animation that fails safe.** Every element is visible in its resting state. The animations only hide things while they run, so if animation is turned off, the card is still complete.
 * **One clock per file.** Each animated element is an event with a start time and a length. For a one-time intro those become CSS delays. For loops and the showcase, every event becomes keyframes placed inside one shared period, so many cards can take turns in a single image without JavaScript.
 
+## Show us yours
+
+Made a card you like? Post it in [Show and tell](https://github.com/ethanbrownecon/portfetch/discussions/categories/show-and-tell) or open a pull request that adds your profile here.
+
+* [ethanbrownecon](https://github.com/ethanbrownecon): boot animation, GitHub themes
+
+If portfetch made your profile, a small credit helps others find it:
+
+```markdown
+<sub>Profile card made with [portfetch](https://github.com/ethanbrownecon/portfetch)</sub>
+```
+
+or as a badge: [![made with portfetch](https://img.shields.io/badge/made%20with-portfetch-1f6feb)](https://github.com/ethanbrownecon/portfetch)
+
+```markdown
+[![made with portfetch](https://img.shields.io/badge/made%20with-portfetch-1f6feb)](https://github.com/ethanbrownecon/portfetch)
+```
+
 ## Development
 
 ```sh
@@ -240,7 +316,10 @@ git clone https://github.com/ethanbrownecon/portfetch && cd portfetch
 python -m venv .venv && .venv/bin/pip install -e ".[test]"
 .venv/bin/pytest
 .venv/bin/portfetch preview -c example/portfetch.yml --all --offline
+.venv/bin/python scripts/gallery.py      # rebuild the gallery images
 ```
+
+Ideas, bug reports and new themes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

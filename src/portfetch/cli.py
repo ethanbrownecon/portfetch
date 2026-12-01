@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ethanbrownecon/portfetch@v2
+      - uses: ethanbrownecon/portfetch@v2.3.0
         with:
           config: {config}
 """

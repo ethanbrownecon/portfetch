@@ -1,0 +1,25 @@
+# Publishes to PyPI when a GitHub release is published.
+# One-time setup: on pypi.org, add a "trusted publisher" for this repository
+# with workflow name release.yml and environment pypi, then set the
+# repository variable PYPI_ENABLED to true. Until then the job is skipped.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  pypi:
+    if: vars.PYPI_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
