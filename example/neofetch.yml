@@ -1,0 +1,37 @@
+# Example config. Copy this file to the root of your profile repo as neofetch.yml.
+
+header: octocat@github        # first line, top-right of the card
+width: 58                     # info panel width in characters
+github_user: octocat          # enables {repos} {stars} {followers} {commits} ...
+uptime_since: 2011-01-25      # enables {uptime}
+
+ascii:
+  image: photo.png            # a portrait; a plain or transparent background works best
+  columns: 60                 # art width in characters
+  charset: detailed           # detailed | letters | simple | binary | your own string
+  contrast: 1.3
+  background_threshold: 240   # pixels brighter than this become blank
+
+lines:
+  - Role: Software developer
+  - Host: Somewhere on the internet
+  - Uptime: "{uptime}"
+  -
+  - Languages.Programming: Python, Go, TypeScript
+  - Languages.Real: English
+  -
+  - Hobbies.Software: Open source, tinkering
+  - Hobbies.Hardware: Mechanical keyboards
+  - section: Contact
+  - Email: octocat@example.com
+  - Website: example.com
+  - GitHub: octocat
+  - section: GitHub Stats
+  - Repos: "{repos}"
+  - Stars: "{stars}"
+  - Followers: "{followers}"
+  - Commits: "{commits}"
+
+output:
+  light: light_mode.svg
+  dark: dark_mode.svg

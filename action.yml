@@ -1,0 +1,47 @@
+name: readme-neofetch
+description: Render a neofetch-style profile card (ASCII portrait and info panel) as light and dark SVGs.
+branding:
+  icon: terminal
+  color: gray-dark
+
+inputs:
+  config:
+    description: Path to the YAML config, relative to the repository root.
+    default: neofetch.yml
+  commit:
+    description: Commit and push the generated SVGs when they change.
+    default: "true"
+  token:
+    description: Token for GitHub API stats and for pushing.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install dependencies
+      shell: bash
+      run: pip install --quiet -r "${{ github.action_path }}/requirements.txt"
+
+    - name: Render card
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: python "${{ github.action_path }}/generate.py" --config "${{ inputs.config }}"
+
+    - name: Commit changes
+      if: inputs.commit == 'true'
+      shell: bash
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -A -- '*.svg'
+        if git diff --cached --quiet; then
+          echo "Card unchanged."
+        else
+          git commit -m "Update profile card"
+          git push
+        fi
