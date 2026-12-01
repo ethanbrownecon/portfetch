@@ -1,4 +1,4 @@
-# Example config. Copy this file to the root of your profile repo as neofetch.yml.
+# Example config. `portfetch init` writes one like it for you.
 
 header: octocat@github        # first line, top-right of the card
 width: 58                     # info panel width in characters
@@ -34,5 +34,8 @@ lines:
   - Commits: "{commits}"
 
 output:
-  light: light_mode.svg
-  dark: dark_mode.svg
+  light: portfetch-light.svg
+  dark: portfetch-dark.svg
+
+animation: typewriter
+window: macos

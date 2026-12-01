@@ -1,5 +1,5 @@
 # Rebuilds the example card in this repository. It also serves as a
-# reference: copy workflow-template.yml (not this file) into your profile repo.
+# reference; `portfetch init` writes the workflow for your profile repo.
 name: Example card
 
 on:
@@ -8,7 +8,7 @@ on:
     - cron: "0 6 * * 1"
   push:
     branches: [main]
-    paths: ["example/**", "generate.py"]
+    paths: ["example/**", "src/**"]
 
 permissions:
   contents: write
@@ -20,4 +20,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./
         with:
-          config: example/neofetch.yml
+          config: example/portfetch.yml

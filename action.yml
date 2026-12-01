@@ -1,5 +1,5 @@
-name: readme-neofetch
-description: Render a neofetch-style profile card (ASCII portrait and info panel) as light and dark SVGs.
+name: portfetch
+description: Your photo as an ASCII portrait in a neofetch-style profile card, rendered as animated light and dark SVGs.
 branding:
   icon: terminal
   color: gray-dark
@@ -7,12 +7,15 @@ branding:
 inputs:
   config:
     description: Path to the YAML config, relative to the repository root.
-    default: neofetch.yml
+    default: portfetch.yml
   commit:
     description: Commit and push the generated SVGs when they change.
     default: "true"
+  commit-message:
+    description: Message for the commit.
+    default: Update portfetch card
   token:
-    description: Token for GitHub API stats and for pushing.
+    description: Token for GitHub API numbers and for pushing.
     default: ${{ github.token }}
 
 runs:
@@ -22,19 +25,21 @@ runs:
       with:
         python-version: "3.12"
 
-    - name: Install dependencies
+    - name: Install portfetch
       shell: bash
-      run: pip install --quiet -r "${{ github.action_path }}/requirements.txt"
+      run: pip install --quiet "${{ github.action_path }}"
 
     - name: Render card
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.token }}
-      run: python "${{ github.action_path }}/generate.py" --config "${{ inputs.config }}"
+      run: portfetch render --config "${{ inputs.config }}"
 
     - name: Commit changes
       if: inputs.commit == 'true'
       shell: bash
+      env:
+        MESSAGE: ${{ inputs.commit-message }}
       run: |
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -42,6 +47,6 @@ runs:
         if git diff --cached --quiet; then
           echo "Card unchanged."
         else
-          git commit -m "Update profile card"
+          git commit -m "$MESSAGE"
           git push
         fi

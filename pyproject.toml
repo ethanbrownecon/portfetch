@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portfetch"
+version = "2.0.0"
+description = "Your photo as an ASCII portrait in a neofetch-style GitHub profile card, rendered as animated SVG."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Ethan Brown" }]
+requires-python = ">=3.10"
+dependencies = ["Pillow>=10", "PyYAML>=6"]
+keywords = ["github-profile", "readme", "ascii-art", "neofetch", "svg"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Environment :: Console",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+portfetch = "portfetch.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ethanbrownecon/portfetch"
+
+[tool.setuptools.packages.find]
+where = ["src"]

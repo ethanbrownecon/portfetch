@@ -1,108 +1,219 @@
-# readme-neofetch
+# portfetch
 
-Turn a photo and a short YAML file into a neofetch-style card for your GitHub profile: an ASCII portrait on the left, aligned `key ...... value` lines on the right, and separate light and dark versions that follow the viewer's theme.
+Your photo as an ASCII portrait, in a neofetch-style card for your GitHub profile.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="example/dark_mode.svg">
-  <img alt="Example profile card" src="example/light_mode.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="example/portfetch-dark.svg">
+  <img alt="A terminal window: an ASCII portrait fades in on the left while profile details type themselves out on the right" src="example/portfetch-light.svg" width="100%">
 </picture>
 
-The card is a plain SVG, so it works anywhere GitHub renders Markdown. An optional GitHub Action rebuilds it on a schedule so live values (repos, stars, followers, commits, uptime) stay current.
+Give portfetch a headshot and a short YAML file. It turns the photo into ASCII art, sets your details beside it in aligned `Key: ...... value` lines, and writes a light and a dark SVG that follow each visitor's GitHub theme. The card can animate when someone opens your profile: the portrait can draw itself in row by row, decode from noise, or be revealed by a scanline. A GitHub Action rebuilds it every day, so live numbers like stars, commits and uptime stay current.
+
+Live example: [github.com/ethanbrownecon](https://github.com/ethanbrownecon).
 
 ## Quick start
 
-You need a [profile repository](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme): a public repo named after your username.
+Run these in your profile repository (the public repo named after your username):
 
-1. Add a portrait to the repo, for example `assets/photo.jpg`. Any plain backdrop works with `remove_background: true`; for busy backgrounds, cut yourself out first with a tool like [remove.bg](https://www.remove.bg). A cropped, resized copy (about 1000px tall) keeps the repo small.
-2. Copy [`example/neofetch.yml`](example/neofetch.yml) to the root of the repo and edit it. Point `ascii.image` at your photo and set the outputs to `assets/light_mode.svg` and `assets/dark_mode.svg`.
-3. Copy [`workflow-template.yml`](workflow-template.yml) to `.github/workflows/neofetch.yml`.
-4. Add the card to your `README.md`:
-
-   ```html
-   <picture>
-     <source media="(prefers-color-scheme: dark)" srcset="assets/dark_mode.svg">
-     <img alt="Profile card" src="assets/light_mode.svg">
-   </picture>
-   ```
-
-5. Push, then open the **Actions** tab and run **Update profile card** once. After that it runs daily and whenever you change the config or the photo.
-
-SVGs shown through `<img>` can't contain clickable links, so put links in Markdown under the card:
-
-```markdown
-[Website](https://example.com) · [LinkedIn](https://linkedin.com/in/you) · [Email](mailto:you@example.com)
+```sh
+pipx install git+https://github.com/ethanbrownecon/portfetch   # or: pip install git+https://...
+portfetch init --github YOUR_USERNAME --photo assets/photo.jpg  # starter config + workflow
+portfetch preview --all            # opens every animation style in your browser
+portfetch render                   # writes assets/portfetch-light.svg and -dark.svg
 ```
 
-## Run it locally
+`init` fills the config from your public profile and writes `.github/workflows/portfetch.yml`. It also prints this snippet for your `README.md`:
 
-```bash
-pip install -r requirements.txt
-python generate.py --config neofetch.yml            # uses the GitHub API if github_user is set
-python generate.py --config neofetch.yml --offline  # skips the API
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/portfetch-dark.svg">
+  <img alt="Your name: profile card" src="assets/portfetch-light.svg">
+</picture>
 ```
 
-Open the SVGs in a browser to preview. Tune `ascii.columns`, `contrast` and `background_threshold` until the portrait reads well.
+Commit everything and push. From then on the workflow re-renders the card every day and whenever you change the config or the photo.
+
+Python 3.10 or newer is required. The only dependencies are Pillow and PyYAML.
+
+### Getting a good portrait
+
+* A plain backdrop works best. `remove_background: true` flood-fills a gray or off-white wall from the edges and stops at your outline, so a light shirt survives. For a busy background, cut yourself out first with a tool like [remove.bg](https://www.remove.bg).
+* Crop to head and shoulders and commit a resized copy (about 1000px tall). Everything in a public repo is public, and a 6MB original makes every clone slower.
+* Run `portfetch preview` while you adjust `columns`, `charset`, `contrast` and `brightness`. The Replay button restarts the animation.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `portfetch init` | Write a starter `portfetch.yml` and workflow. `--github USER` fills in your profile, `--photo PATH` sets the portrait. |
+| `portfetch render` | Write the SVGs. `--offline` skips the GitHub API and uses sample numbers. |
+| `portfetch preview` | Open a local page with the light and dark cards. `--all` adds every animation style. |
+| `portfetch print` | Print the card in your terminal, in color. |
+| `portfetch themes` | List the color themes with swatches. |
+| `portfetch animations` | List the animation and window styles. |
+
+All commands take `-c PATH` for a config file other than `portfetch.yml`.
+
+## GitHub Action
+
+`portfetch init` writes this for you:
+
+```yaml
+name: portfetch
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"
+  push:
+    branches: [main]
+    paths: ["portfetch.yml", "assets/**"]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ethanbrownecon/portfetch@v2
+        # with:
+        #   config: portfetch.yml
+        #   commit-message: Update portfetch card
+```
+
+The action renders the cards and commits them only when they changed.
+
+## Animations
+
+Set `animation:` to a style name, or to a mapping for more control:
+
+```yaml
+animation:
+  style: boot       # see the table
+  duration: 2.5     # seconds for the whole intro
+  delay: 0.2        # seconds before it starts
+  cursor: true      # a blinking prompt under the info lines
+  prompt: "~ $"     # text before the cursor, after your header
+```
+
+| Style | What visitors see |
+| --- | --- |
+| `none` | A still card. |
+| `fade` | The portrait fades in, then the info lines rise in one after another. |
+| `boot` | The portrait draws row by row, then the info prints line by line, like a boot log. |
+| `typewriter` | The portrait fades in while every info line types itself out. |
+| `scan` | A scanline sweeps down and reveals the portrait, then the info fades in. |
+| `decode` | The portrait flickers through random characters before it resolves. |
+
+Animations play once, when the page loads. Visitors who turn on reduced motion in their system settings see the finished card with no animation.
+
+## Windows
+
+| `window:` | Look |
+| --- | --- |
+| `card` | A rounded card with a thin border (the default). |
+| `macos` | A terminal window with traffic lights and a title bar. Set `title:` to change the title. |
+| `none` | No frame or background, so the card sits directly on the page. |
+
+## Themes
+
+Each output (`light`, `dark`, or any name you add) takes a preset, optionally with colors overridden:
+
+```yaml
+theme:
+  light: catppuccin-latte
+  dark:
+    preset: tokyo-night
+    key: "#ff9e64"
+```
+
+Presets: `github-light`, `github-dark` (the defaults), `dracula`, `nord`, `tokyo-night`, `catppuccin-mocha`, `catppuccin-latte`, `gruvbox-dark`, `gruvbox-light`, `solarized-dark`, `solarized-light` and `green-screen`.
+
+Colors you can override: `background`, `border`, `titlebar`, `art`, `header`, `key`, `value`, `dots`, `section`, `cursor`.
+
+To ship one theme only, list one output: `output: {dark: assets/card.svg}`.
 
 ## Config reference
 
 ```yaml
-header: you@github          # first line of the panel
-width: 60                   # panel width in characters; every line is padded to this
-github_user: you            # optional; enables the GitHub placeholders below
-uptime_since: 2001-04-01    # optional; enables {uptime} ("25 years, 7 months, 29 days")
+header: you@github          # first line of the panel; also the window title and prompt
+width: 58                   # panel width in characters; every line is padded to this
+font_size: 14               # panel font size in px (line_height, padding, gap also work)
+github_user: you            # enables the GitHub placeholders
+uptime_since: 2020-04-01    # enables {uptime}, e.g. "6 years, 7 months, 29 days"
 
 ascii:
-  image: assets/photo.jpg   # or `text: art.txt` to use ASCII art you made yourself
-  columns: 64               # art width in characters
-  charset: detailed         # detailed | letters | simple | binary | any string, light to dense
-  contrast: 1.2             # 1.0 = unchanged
+  image: assets/photo.jpg   # or `text: art.txt` for ASCII art you made yourself
+  columns: 64               # art width in characters; more columns, more detail
+  charset: letters          # detailed | letters | simple | dots | binary | your own string
+  contrast: 1.3             # 1.0 = unchanged
   brightness: 1.0
   crop: [0.1, 0, 0.9, 1]    # optional [left, top, right, bottom] as fractions
+  remove_background: true   # flood-fill a plain backdrop from the edges
+  background_tolerance: 18  # how much the backdrop may vary between neighboring cells
   background_threshold: 245 # pixels brighter than this become blank (0-255)
-  remove_background: true   # flood-fill a plain backdrop (gray, off-white) from the edges
-  background_tolerance: 18  # how far a backdrop can vary between neighboring cells
-  equalize: false           # spread the subject's tones over the whole charset
+  equalize: false           # spread the subject's tones across the whole charset
   invert: false             # dense characters for bright pixels instead of dark ones
-  font_size: 8              # optional; by default the art is scaled to match the panel height
+  font_size: 8              # optional; by default the art matches the panel height
+
+animation: boot             # or a mapping, see Animations
+window: card                # card | macos | none
 
 lines:
   - Role: Data scientist    # "Key: value" becomes ". Key: ........ value"
   - Research: Causal inference
+  - Research: Labor economics   # keys can repeat
+  - Methods.Learning: Reinforcement learning   # and contain dots
   -                         # a bare dash is a blank "." spacer
-  - section: Contact        # a "- Contact ─────" divider
-  - Stars: "{stars}"        # placeholders are filled at build time
+  - section: Contact        # a "─ Contact ─────" divider
+  - Stars: "{stars}"        # placeholders are filled at render time
+  - Plain text works too
 
 output:
-  light: assets/light_mode.svg
-  dark: assets/dark_mode.svg
-
-theme:                      # optional overrides, per output name
-  dark:
-    key: "#ff7b72"
+  light: assets/portfetch-light.svg
+  dark: assets/portfetch-dark.svg
 ```
-
-Keys can repeat (`Research:` three times is fine) and can contain dots, like `Methods.Learning`.
 
 ### Placeholders
 
 | Placeholder | Value |
 | --- | --- |
-| `{repos}` | Public repos you own, excluding forks |
-| `{stars}` | Stars across those repos |
-| `{forks}` | Forks of those repos |
-| `{followers}`, `{following}` | From your profile |
-| `{commits}` | Public commits authored by you, from the commit search API |
-| `{top_languages}` | Your three most common repo languages |
+| `{repos}`, `{stars}`, `{forks}` | Public repos you own (not forks), and their stars and forks |
+| `{followers}`, `{following}`, `{gists}` | From your profile |
+| `{joined}` | The year you joined GitHub |
+| `{commits}` | Public commits you authored, from the commit search API |
+| `{prs}` | Pull requests you opened |
+| `{top_language}`, `{top_languages}` | Your most common repo language, or the top three |
 | `{uptime}` | Time since `uptime_since` |
-| `{updated}` | Build date |
+| `{updated}`, `{year}` | The render date and year |
 
-### Theme colors
+Numbers get thousands separators. Locally, portfetch uses `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` if available; without a token it still works, with lower API rate limits.
 
-Each theme takes `background`, `border`, `art`, `header`, `key`, `value`, `dots` and `section`. The defaults follow GitHub's own light and dark palettes.
+Links can't be clickable inside an SVG shown as an image, so put them in Markdown under the card:
 
-## How it stays aligned
+```markdown
+[Website](https://example.com) · [LinkedIn](https://linkedin.com/in/you) · [Email](mailto:you@example.com)
+```
 
-GitHub serves SVGs as images, so the card can't load web fonts. It falls back to the viewer's monospace font, and those differ in width. Every line in the card has the same character count and a fixed `textLength`, so the browser stretches or squeezes letter spacing to fit. The columns line up whether the viewer has Menlo, Consolas or DejaVu Sans Mono.
+## How it works
+
+GitHub shows README images through `<img>`, which allows CSS animation but no scripts and no web fonts. portfetch is built around those limits:
+
+* **Alignment in any font.** Visitors see the card in their own monospace font, and those differ in width. Every line has the same character count and a fixed `textLength`, so the browser adjusts letter spacing to fit and the columns line up in Menlo, Consolas or DejaVu Sans Mono alike.
+* **Proportions.** A monospace glyph is about 0.6 times as wide as it is tall, so the photo is squashed vertically before it's sampled. The portrait keeps its shape.
+* **Animation that fails safe.** Every element is visible in its resting state. The animations only hide things while they run, so if animation is turned off, the card is still complete.
+
+## Development
+
+```sh
+git clone https://github.com/ethanbrownecon/portfetch && cd portfetch
+python -m venv .venv && .venv/bin/pip install -e ".[test]"
+.venv/bin/pytest
+.venv/bin/portfetch preview -c example/portfetch.yml --all --offline
+```
+
+## Credits
+
+The card follows the layout of [neofetch](https://github.com/dylanaraps/neofetch) and its successors. [readmefetch](https://github.com/aurelioochoa/readmefetch) by aurelioochoa showed what an animated, terminal-style profile README can do; portfetch takes a different route, turning your own photo into the art. Thanks also to the profile READMEs that put ASCII portraits next to neofetch panels.
 
 ## License
 
