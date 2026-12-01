@@ -11,6 +11,7 @@ ascii:
   charset: detailed           # detailed | letters | simple | binary | your own string
   contrast: 1.3
   background_threshold: 240   # pixels brighter than this become blank
+  remove_background: true     # strip a plain gray or off-white backdrop
 
 lines:
   - Role: Software developer

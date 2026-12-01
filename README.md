@@ -13,7 +13,7 @@ The card is a plain SVG, so it works anywhere GitHub renders Markdown. An option
 
 You need a [profile repository](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme): a public repo named after your username.
 
-1. Add a portrait to the repo, for example `assets/photo.jpg`. A plain or transparent background gives the cleanest result. A tool like [remove.bg](https://www.remove.bg) helps.
+1. Add a portrait to the repo, for example `assets/photo.jpg`. Any plain backdrop works with `remove_background: true`; for busy backgrounds, cut yourself out first with a tool like [remove.bg](https://www.remove.bg). A cropped, resized copy (about 1000px tall) keeps the repo small.
 2. Copy [`example/neofetch.yml`](example/neofetch.yml) to the root of the repo and edit it. Point `ascii.image` at your photo and set the outputs to `assets/light_mode.svg` and `assets/dark_mode.svg`.
 3. Copy [`workflow-template.yml`](workflow-template.yml) to `.github/workflows/neofetch.yml`.
 4. Add the card to your `README.md`:
@@ -59,6 +59,9 @@ ascii:
   brightness: 1.0
   crop: [0.1, 0, 0.9, 1]    # optional [left, top, right, bottom] as fractions
   background_threshold: 245 # pixels brighter than this become blank (0-255)
+  remove_background: true   # flood-fill a plain backdrop (gray, off-white) from the edges
+  background_tolerance: 18  # how far a backdrop can vary between neighboring cells
+  equalize: false           # spread the subject's tones over the whole charset
   invert: false             # dense characters for bright pixels instead of dark ones
   font_size: 8              # optional; by default the art is scaled to match the panel height
 

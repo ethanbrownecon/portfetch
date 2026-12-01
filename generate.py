@@ -103,6 +103,26 @@ def image_to_ascii(cfg: dict, base: Path) -> list[str]:
     rows = max(1, round(cols * (h / w) * CHAR_ASPECT))
     img = img.resize((cols, rows), Image.LANCZOS)
 
+    background = set()
+    if cfg.get("remove_background"):
+        background = flood_background(img, int(cfg.get("background_tolerance", 18)))
+
+    if cfg.get("equalize"):
+        # Spread the subject's own tones across the full ramp, ignoring the backdrop,
+        # so skin and clothing get distinct characters instead of one flat block.
+        values = sorted(img.getpixel((x, y)) for y in range(rows) for x in range(cols)
+                        if (x, y) not in background)
+        if values:
+            n = len(values)
+            cdf = {}
+            for i, v in enumerate(values):
+                cdf[v] = (i + 1) / n
+            lut, last = [], 0.0
+            for v in range(256):
+                last = cdf.get(v, last)
+                lut.append(round(last * 255))
+            img = img.point(lut)
+
     invert = bool(cfg.get("invert", False))
     bg_cut = int(cfg.get("background_threshold", 245))
     top = len(ramp) - 1
@@ -111,13 +131,40 @@ def image_to_ascii(cfg: dict, base: Path) -> list[str]:
         line = []
         for x in range(cols):
             v = img.getpixel((x, y))
-            if not invert and v >= bg_cut:
+            if (x, y) in background or (not invert and v >= bg_cut):
                 line.append(" ")
                 continue
             density = (v / 255) if invert else (1 - v / 255)
             line.append(ramp[round(density * top)])
         out.append("".join(line))
     return trim_blank(out)
+
+
+def flood_background(img: Image.Image, tolerance: int) -> set[tuple[int, int]]:
+    """Flood-fill from the image edges to find a plain, roughly uniform backdrop.
+
+    A cell joins the background when it is within `tolerance` of the neighbor
+    it was reached from, so gentle gradients (studio lighting) are followed
+    while the sharp edge of hair, skin or clothing stops the fill.
+    """
+    w, h = img.size
+    px = img.load()
+    seen: set[tuple[int, int]] = set()
+    stack = [(x, y) for x in range(w) for y in (0, h - 1)]
+    stack += [(x, y) for y in range(h) for x in (0, w - 1)]
+    # Seed only from edge cells that look like the backdrop (brighter than the median edge).
+    edge_vals = sorted(px[p] for p in stack)
+    median = edge_vals[len(edge_vals) // 2]
+    stack = [p for p in stack if abs(px[p] - median) <= tolerance * 2]
+    seen.update(stack)
+    while stack:
+        x, y = stack.pop()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in seen:
+                if abs(px[nx, ny] - px[x, y]) <= tolerance and abs(px[nx, ny] - median) <= tolerance * 3:
+                    seen.add((nx, ny))
+                    stack.append((nx, ny))
+    return seen
 
 
 def trim_blank(lines: list[str]) -> list[str]:
